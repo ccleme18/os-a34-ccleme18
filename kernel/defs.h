@@ -1,3 +1,5 @@
+#include "vmstat.h"
+
 // clang-format off
 struct buf;
 struct context;
@@ -58,6 +60,7 @@ void            ireclaim(int);
 
 // kalloc.c
 void*           kalloc(void);
+uint64          countfreepages(void);
 void            kfree(void *);
 void            kinit(void);
 
@@ -164,6 +167,8 @@ void            uvmfree(pagetable_t, uint64);
 void            uvmunmap(pagetable_t, uint64, uint64, int);
 void            uvmclear(pagetable_t, uint64);
 pte_t *         walk(pagetable_t, uint64, int);
+void            vmprint(pagetable_t);
+int             vmstat(uint64);
 uint64          walkaddr(pagetable_t, uint64);
 int             copyout(pagetable_t, uint64, uint64, char *, uint64);
 int             copyin(pagetable_t, uint64, char *, uint64, uint64);

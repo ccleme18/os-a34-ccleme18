@@ -115,6 +115,104 @@ walk(pagetable_t pagetable, uint64 va, int alloc)
   return &pagetable[PX(0, va)];
 }
 
+// Recursively print valid entries in a page table.
+static void
+vmprint_level(pagetable_t pagetable, int level, uint64 prefix)
+{
+  for (int i = 0; i < 512; i++) {
+    pte_t pte = pagetable[i];
+
+    if (pte & PTE_V) {
+      uint64 va = prefix | ((uint64)i << PXSHIFT(level));
+
+    if (va >= MAXVA - 2*PGSIZE)
+  	continue;
+
+      uint64 pa = PTE2PA(pte);
+
+      for (int j = 0; j < 3 - level; j++) {
+        printk("| ");
+      }
+
+      printk("%d va=%p pte=%lx pa=%p",
+             i, (void *)va, (uint64)pte, (void *)pa);
+
+      if (pte & (PTE_R | PTE_W | PTE_X)) {
+        printk(" %c%c%c%c\n",
+               (pte & PTE_R) ? 'R' : '-',
+               (pte & PTE_W) ? 'W' : '-',
+               (pte & PTE_X) ? 'X' : '-',
+               (pte & PTE_U) ? 'U' : '-');
+      } else {
+        printk("\n");
+
+        if (level > 0)
+          vmprint_level((pagetable_t)pa, level - 1, va);
+      }
+    }
+  }
+}
+
+// Print the page table.
+void
+vmprint(pagetable_t pagetable)
+{
+  printk("root %p\n", (void *)pagetable);
+  vmprint_level(pagetable, 2, 0);
+}
+
+static uint64
+count_ptpages(pagetable_t pagetable, int level)
+{
+  uint64 count = 1;
+
+  if (level == 0)
+    return count;
+
+  for (int i = 0; i < 512; i++) {
+    pte_t pte = pagetable[i];
+
+    if ((pte & PTE_V) &&
+        !(pte & (PTE_R | PTE_W | PTE_X))) {
+      count += count_ptpages((pagetable_t)PTE2PA(pte),
+                             level - 1);
+    }
+  }
+
+  return count;
+}
+
+int
+vmstat(uint64 addr)
+{
+  struct proc *p = myproc();
+  struct vmstat stats;
+  uint64 va;
+  pte_t *pte;
+
+  stats.sz = p->sz;
+  stats.resident = 0;
+  stats.lazy = 0;
+
+  for (va = 0; va < p->sz; va += PGSIZE) {
+    pte = walk(p->pagetable, va, 0);
+
+    if (pte && (*pte & PTE_V) && (*pte & PTE_U))
+      stats.resident++;
+    else
+      stats.lazy++;
+  }
+
+  stats.ptpages = count_ptpages(p->pagetable, 2);
+  stats.freepages = countfreepages();
+
+  if (copyout(p->pagetable, p->sz, addr,
+              (char *)&stats, sizeof(stats)) < 0)
+    return -1;
+
+  return 0;
+}
+
 // Look up a virtual address, return the physical address,
 // or 0 if not mapped.
 // Can only be used to look up user pages.

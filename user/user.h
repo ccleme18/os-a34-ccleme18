@@ -1,4 +1,5 @@
 #define SBRK_ERROR ((char *)-1)
+#include "kernel/vmstat.h"
 
 struct stat;
 
@@ -24,6 +25,8 @@ int getpid(void);
 char *sys_sbrk(int, int);
 int pause(int);
 int uptime(void);
+int vmprint(void);
+int vmstat(struct vmstat *);
 int sync(void);
 
 // ulib.c
