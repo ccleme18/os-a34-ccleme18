@@ -22,7 +22,7 @@ main(void)
     printf("Create %d: %d\n", i, tids[i]);
   }
 
-  for (int i = 1; i < 8; i++)
+  for (int i = 0; i < 7; i++)
     thread_join(tids[i]);
 
   printf("Thread limit test complete\n");

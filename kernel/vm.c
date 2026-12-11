@@ -126,7 +126,7 @@ vmprint_level(pagetable_t pagetable, int level, uint64 prefix)
       uint64 va = prefix | ((uint64)i << PXSHIFT(level));
 
     if (va >= MAXVA - 2*PGSIZE)
-  	continue;
+       continue;
 
       uint64 pa = PTE2PA(pte);
 
@@ -134,9 +134,8 @@ vmprint_level(pagetable_t pagetable, int level, uint64 prefix)
         printk("| ");
       }
 
-      printk("%d va=%p pte=%lx pa=%p",
-             i, (void *)va, (uint64)pte, (void *)pa);
-
+      printk("%d va=%p pte=%p pa=%p",
+             i, (void *)va, (void *)pte, (void *)pa);
       if (pte & (PTE_R | PTE_W | PTE_X)) {
         printk(" %c%c%c%c\n",
                (pte & PTE_R) ? 'R' : '-',
@@ -207,7 +206,7 @@ vmstat(uint64 addr)
   stats.freepages = countfreepages();
 
   if (copyout(p->pagetable, p->sz, addr,
-              (char *)&stats, sizeof(stats)) < 0)
+            (char *)&stats, sizeof(stats)) < 0)
     return -1;
 
   return 0;
